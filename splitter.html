@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TimeSpot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Barlow:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --color-bg-a: #3a3b3f;
+        --color-bg-b: #111111;
+        --color-text: #f3f4f6;
+        --color-muted: #9ca3af;
+        --color-dim: #6b7280;
+        --color-border: rgba(255, 255, 255, 0.08);
+        --font-display: "Barlow Condensed", sans-serif;
+        --font-body: "Barlow", sans-serif;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--color-bg-a);
+      }
+
+      /* ============================================
+         MOBILE LAYOUT (< 768px) — Solo reloj grande
+         ============================================ */
+      .mobile-view {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100vw;
+        height: 100dvh;
+        background: var(--color-bg-a);
+        padding: 24px;
+        gap: 0;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* Grain texture overlay */
+      .mobile-view::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        background-size: 128px 128px;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.4;
+      }
+
+      .mobile-header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 24px;
+        z-index: 2;
+      }
+
+      .mobile-logo {
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--color-muted);
+      }
+
+      .mobile-location-chip {
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--color-muted);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--color-border);
+        border-radius: 100px;
+        padding: 5px 12px;
+      }
+
+      .mobile-clock-block {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+      }
+
+      .mobile-clock-label {
+        font-family: var(--font-body);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--color-dim);
+        margin-bottom: 4px;
+      }
+
+      .mobile-main-clock {
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: clamp(68px, 22vw, 120px);
+        color: var(--color-text);
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mobile-seconds {
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: clamp(28px, 9vw, 50px);
+        color: var(--color-muted);
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        margin-top: 2px;
+      }
+
+      .mobile-date {
+        font-family: var(--font-body);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--color-muted);
+        margin-top: 16px;
+        letter-spacing: 0.03em;
+        text-align: center;
+      }
+
+      /* Separator line */
+      .mobile-divider {
+        width: 40px;
+        height: 1px;
+        background: var(--color-border);
+        margin: 20px auto;
+      }
+
+      /* Mini reference clocks — horizontal scroll on mobile */
+      .mobile-refs {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 2;
+        padding: 16px 24px 24px;
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .mobile-refs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .mobile-ref-card {
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--color-border);
+        border-radius: 14px;
+        padding: 12px 16px;
+        min-width: 110px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .mobile-ref-city {
+        font-family: var(--font-body);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--color-dim);
+      }
+
+      .mobile-ref-time {
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 900;
+        color: var(--color-text);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+      }
+
+      .mobile-ref-meta {
+        font-family: var(--font-body);
+        font-size: 10px;
+        color: var(--color-dim);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      /* ============================================
+         DESKTOP LAYOUT (≥ 768px) — Splitter
+         ============================================ */
+      .desktop-view {
+        display: none;
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      /* Layer A — Graphite */
+      .theme-a-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        background-color: var(--color-bg-a);
+        color: var(--color-text);
+      }
+
+      /* Layer B — Deep Black (left panel, slides) */
+      .theme-b-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        background-color: var(--color-bg-b);
+        color: var(--color-text);
+        clip-path: polygon(0 0, 50% 0, 50% 100%, 0% 100%);
+        transition: clip-path 0.02s linear;
+      }
+
+      .splitter-handle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 2px;
+        background: rgba(255, 255, 255, 0.12);
+        cursor: ew-resize;
+        z-index: 30;
+        transition: left 0.02s linear;
+      }
+
+      .splitter-handle::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 38px;
+        height: 38px;
+        background: var(--color-text);
+        border-radius: 50%;
+        box-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
+        transition:
+          transform 0.15s ease,
+          background 0.15s ease;
+      }
+
+      .desktop-view.dragging .splitter-handle::after {
+        background: var(--color-muted);
+        transform: translate(-50%, -50%) scale(0.9);
+      }
+
+      .splitter-arrows {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 31;
+        display: flex;
+        gap: 2px;
+        pointer-events: none;
+      }
+
+      .splitter-arrows span {
+        font-size: 9px;
+        color: #555;
+        line-height: 1;
+      }
+
+      /* --- Shared panel layout --- */
+      .panel-layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        height: 100%;
+      }
+
+      .panel-aside {
+        padding: 48px 40px;
+        border-right: 1px solid var(--color-border);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 40px;
+      }
+
+      .panel-logo {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.5;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .panel-location-label {
+        font-family: var(--font-body);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--color-dim);
+        display: block;
+        margin-bottom: 10px;
+      }
+
+      .panel-city {
+        font-family: var(--font-display);
+        font-size: 42px;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.01em;
+        margin-bottom: 8px;
+      }
+
+      .panel-utc {
+        font-family: var(--font-body);
+        font-size: 12px;
+        color: var(--color-dim);
+        letter-spacing: 0.08em;
+      }
+
+      .panel-date-block {
+        border-top: 1px solid var(--color-border);
+        padding-top: 28px;
+      }
+
+      .panel-date {
+        font-family: var(--font-body);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--color-text);
+        line-height: 1.5;
+      }
+
+      .panel-sunrise {
+        font-family: var(--font-body);
+        font-size: 11px;
+        color: var(--color-dim);
+        margin-top: 6px;
+        letter-spacing: 0.04em;
+      }
+
+      /* Main section */
+      .panel-main {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 48px 56px;
+      }
+
+      .main-clock-wrap {
+        flex-grow: 1;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+      }
+
+      .desktop-main-clock {
+        font-family: var(--font-display);
+        font-weight: 900;
+        color: var(--color-text);
+        line-height: 1;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(80px, 10vw, 160px);
+      }
+
+      .ref-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .ref-card {
+        border-radius: 18px;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        cursor: pointer;
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease;
+      }
+
+      .ref-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+      }
+
+      /* Theme A cards */
+      .a-card-light {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .a-card-dark {
+        background: #111;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+      }
+
+      /* Theme B cards */
+      .b-card-dark {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .b-card-light {
+        background: #fff;
+        color: #111 !important;
+      }
+
+      .b-card-light .ref-city,
+      .b-card-light .ref-utc,
+      .b-card-light .ref-date {
+        color: #555 !important;
+      }
+
+      .b-card-light .ref-time {
+        color: #111 !important;
+      }
+
+      .ref-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .ref-city {
+        font-family: var(--font-body);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--color-dim);
+      }
+
+      .ref-utc {
+        font-family: var(--font-body);
+        font-size: 10px;
+        color: var(--color-dim);
+      }
+
+      .ref-card-body {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+
+      .ref-time {
+        font-family: var(--font-display);
+        font-size: 34px;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--color-text);
+      }
+
+      .ref-weather {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--color-muted);
+      }
+
+      .ref-weather .emoji {
+        font-size: 16px;
+      }
+      .ref-weather .temp {
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .ref-date {
+        font-family: var(--font-body);
+        font-size: 10px;
+        color: var(--color-dim);
+        letter-spacing: 0.04em;
+      }
+
+      /* ============================================
+         BREAKPOINTS
+         ============================================ */
+      @media (min-width: 768px) {
+        .mobile-view {
+          display: none;
+        }
+        .desktop-view {
+          display: block;
+        }
+      }
+
+      /* Mid-size desktop: make aside narrower */
+      @media (min-width: 768px) and (max-width: 1100px) {
+        .panel-layout {
+          grid-template-columns: 220px 1fr;
+        }
+        .panel-aside {
+          padding: 36px 28px;
+        }
+        .panel-main {
+          padding: 36px 40px;
+        }
+        .panel-city {
+          font-size: 30px;
+        }
+        .ref-cards-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .desktop-main-clock {
+          font-size: clamp(60px, 9vw, 120px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ==================== MOBILE ==================== -->
+    <div class="mobile-view" id="mobileView">
+      <header class="mobile-header">
+        <span class="mobile-logo">TimeSpot</span>
+        <span class="mobile-location-chip">CDMX · UTC-6</span>
+      </header>
+
+      <div class="mobile-clock-block">
+        <span class="mobile-clock-label">México · CST</span>
+        <div class="mobile-main-clock" id="mClock_hm">00:00</div>
+        <div class="mobile-seconds" id="mClock_s">00</div>
+        <div class="mobile-date" id="mClock_date">Cargando...</div>
+      </div>
+
+      <div class="mobile-refs">
+        <div class="mobile-ref-card">
+          <span class="mobile-ref-city">Kyiv · UTC+3</span>
+          <span class="mobile-ref-time" id="m_kyiv">--:--</span>
+          <span class="mobile-ref-meta"><span>☁️</span> 12°C</span>
+        </div>
+        <div class="mobile-ref-card">
+          <span class="mobile-ref-city">Kyoto · UTC+9</span>
+          <span class="mobile-ref-time" id="m_kyoto">--:--</span>
+          <span class="mobile-ref-meta"><span>🌙</span> 8°C</span>
+        </div>
+        <div class="mobile-ref-card">
+          <span class="mobile-ref-city">Seattle · UTC-7</span>
+          <span class="mobile-ref-time" id="m_seattle">--:--</span>
+          <span class="mobile-ref-meta"><span>☀️</span> 18°C</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== DESKTOP ==================== -->
+    <div class="desktop-view" id="desktopView">
+      <!-- Handle -->
+      <div class="splitter-handle" id="splitterHandle">
+        <div class="splitter-arrows"><span>◀</span><span>▶</span></div>
+      </div>
+
+      <!-- LAYER A (right / graphite) -->
+      <div class="theme-a-layer">
+        <div class="panel-layout">
+          <aside class="panel-aside">
+            <div class="panel-logo">
+              <span style="opacity: 0.4">◎</span> TimeSpot
+            </div>
+            <div>
+              <span class="panel-location-label">Tu Ubicación</span>
+              <h2 class="panel-city">Mexico City,<br />CDMX</h2>
+              <p class="panel-utc">UTC −6 (CST)</p>
+            </div>
+            <div class="panel-date-block">
+              <p class="panel-date" id="dateText_A">Cargando fecha...</p>
+              <p class="panel-sunrise">Amanecer 06:12 · Atardecer 18:45</p>
+            </div>
+          </aside>
+          <section class="panel-main">
+            <div class="main-clock-wrap">
+              <div class="desktop-main-clock" id="mainClock_A">00:00:00</div>
+            </div>
+            <div class="ref-cards-grid">
+              <div class="ref-card a-card-light">
+                <div class="ref-card-header">
+                  <span class="ref-city">Kyiv</span>
+                  <span class="ref-utc">UTC+3</span>
+                </div>
+                <div class="ref-card-body">
+                  <span class="ref-time" id="kyivClock_A">--:--</span>
+                  <div class="ref-weather">
+                    <span class="emoji">☁️</span><span class="temp">12°C</span>
+                  </div>
+                </div>
+                <span class="ref-date" id="kyivDate_A">Lun</span>
+              </div>
+              <div class="ref-card a-card-dark">
+                <div class="ref-card-header">
+                  <span class="ref-city" style="color: #555">Kyoto</span>
+                  <span class="ref-utc" style="color: #555">UTC+9</span>
+                </div>
+                <div class="ref-card-body">
+                  <span class="ref-time" id="kyotoClock_A">--:--</span>
+                  <div class="ref-weather">
+                    <span class="emoji">🌙</span><span class="temp">8°C</span>
+                  </div>
+                </div>
+                <span class="ref-date" id="kyotoDate_A" style="color: #555"
+                  >Mar</span
+                >
+              </div>
+              <div class="ref-card a-card-light">
+                <div class="ref-card-header">
+                  <span class="ref-city">Seattle</span>
+                  <span class="ref-utc">UTC-7</span>
+                </div>
+                <div class="ref-card-body">
+                  <span class="ref-time" id="seattleClock_A">--:--</span>
+                  <div class="ref-weather">
+                    <span class="emoji">☀️</span><span class="temp">18°C</span>
+                  </div>
+                </div>
+                <span class="ref-date" id="seattleDate_A">Lun</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- LAYER B (left / deep black) -->
+      <div class="theme-b-layer" id="darkLayer">
+        <div class="panel-layout">
+          <aside
+            class="panel-aside"
+            style="border-color: rgba(255, 255, 255, 0.05)"
+          >
+            <div class="panel-logo">
+              <span style="opacity: 0.3">◎</span> TimeSpot
+            </div>
+            <div>
+              <span class="panel-location-label" style="color: #444"
+                >Tu Ubicación</span
+              >
+              <h2 class="panel-city">Mexico City,<br />CDMX</h2>
+              <p class="panel-utc" style="color: #444">UTC −6 (CST)</p>
+            </div>
+            <div
+              class="panel-date-block"
+              style="border-color: rgba(255, 255, 255, 0.05)"
+            >
+              <p class="panel-date" id="dateText_B">Cargando fecha...</p>
+              <p class="panel-sunrise" style="color: #444">
+                Amanecer 06:12 · Atardecer 18:45
+              </p>
+            </div>
+          </aside>
+          <section class="panel-main">
+            <div class="main-clock-wrap">
+              <div class="desktop-main-clock" id="mainClock_B">00:00:00</div>
+            </div>
+            <div class="ref-cards-grid">
+              <div class="ref-card b-card-dark">
+                <div class="ref-card-header">
+                  <span class="ref-city">Kyiv</span>
+                  <span class="ref-utc">UTC+3</span>
+                </div>
+                <div class="ref-card-body">
+                  <span class="ref-time" id="kyivClock_B">--:--</span>
+                  <div class="ref-weather">
+                    <span class="emoji">☁️</span><span class="temp">12°C</span>
+                  </div>
+                </div>
+                <span class="ref-date" id="kyivDate_B">Lun</span>
+              </div>
+              <div class="ref-card b-card-light">
+                <div class="ref-card-header">
+                  <span class="ref-city">Kyoto</span>
+                  <span class="ref-utc">UTC+9</span>
+                </div>
+                <div class="ref-card-body">
+                  <span class="ref-time" id="kyotoClock_B">--:--</span>
+                  <div class="ref-weather" style="color: #777">
+                    <span class="emoji">🌙</span
+                    ><span class="temp" style="color: #777">8°C</span>
+                  </div>
+                </div>
+                <span class="ref-date" id="kyotoDate_B">Mar</span>
+              </div>
+              <div class="ref-card b-card-dark">
+                <div class="ref-card-header">
+                  <span class="ref-city">Seattle</span>
+                  <span class="ref-utc">UTC-7</span>
+                </div>
+                <div class="ref-card-body">
+                  <span class="ref-time" id="seattleClock_B">--:--</span>
+                  <div class="ref-weather">
+                    <span class="emoji">☀️</span><span class="temp">18°C</span>
+                  </div>
+                </div>
+                <span class="ref-date" id="seattleDate_B">Lun</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ---- Splitter Logic ---- */
+      const desktopView = document.getElementById("desktopView");
+      const handle = document.getElementById("splitterHandle");
+      const darkLayer = document.getElementById("darkLayer");
+      let isDragging = false;
+
+      function updateSplitter(clientX) {
+        const rect = desktopView.getBoundingClientRect();
+        let pct = Math.min(
+          95,
+          Math.max(5, ((clientX - rect.left) / rect.width) * 100),
+        );
+        handle.style.left = pct + "%";
+        darkLayer.style.clipPath = `polygon(0 0, ${pct}% 0, ${pct}% 100%, 0% 100%)`;
+      }
+
+      handle.addEventListener("mousedown", () => {
+        isDragging = true;
+        desktopView.classList.add("dragging");
+      });
+      window.addEventListener("mouseup", () => {
+        isDragging = false;
+        desktopView.classList.remove("dragging");
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (isDragging) updateSplitter(e.clientX);
+      });
+
+      handle.addEventListener(
+        "touchstart",
+        (e) => {
+          isDragging = true;
+          desktopView.classList.add("dragging");
+          e.preventDefault();
+        },
+        { passive: false },
+      );
+      window.addEventListener("touchend", () => {
+        isDragging = false;
+        desktopView.classList.remove("dragging");
+      });
+      window.addEventListener(
+        "touchmove",
+        (e) => {
+          if (isDragging && e.touches[0]) updateSplitter(e.touches[0].clientX);
+        },
+        { passive: true },
+      );
+
+      /* ---- Clock Logic ---- */
+      function timeWithOffset(date, offsetH, secs = false) {
+        const utcMs = date.getTime() + date.getTimezoneOffset() * 60000;
+        const d = new Date(utcMs + 3600000 * offsetH);
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        if (secs)
+          return `${hh}:${mm}:${String(d.getSeconds()).padStart(2, "0")}`;
+        return `${hh}:${mm}`;
+      }
+
+      function formatDate(date) {
+        const s = date.toLocaleDateString("es-MX", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      function shortDate(date, offsetH) {
+        const utcMs = date.getTime() + date.getTimezoneOffset() * 60000;
+        const d = new Date(utcMs + 3600000 * offsetH);
+        const s = d.toLocaleDateString("es-MX", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      function tick() {
+        const now = new Date();
+        const localOffset = -6; // CDMX CST — adjust if needed
+
+        const main = timeWithOffset(now, localOffset, true);
+        const [hm, sec] = main.split(":").reduce(
+          (acc, v, i) => {
+            if (i < 2) acc[0] = (acc[0] ? acc[0] + ":" : "") + v;
+            else acc[1] = v;
+            return acc;
+          },
+          ["", ""],
+        );
+
+        const dateStr = formatDate(now);
+        const kyiv = timeWithOffset(now, 3);
+        const kyoto = timeWithOffset(now, 9);
+        const seattle = timeWithOffset(now, -7);
+
+        // Mobile
+        document.getElementById("mClock_hm").textContent = hm;
+        document.getElementById("mClock_s").textContent = sec;
+        document.getElementById("mClock_date").textContent = dateStr;
+        document.getElementById("m_kyiv").textContent = kyiv;
+        document.getElementById("m_kyoto").textContent = kyoto;
+        document.getElementById("m_seattle").textContent = seattle;
+
+        // Desktop A + B
+        ["A", "B"].forEach((t) => {
+          document.getElementById(`mainClock_${t}`).textContent = main;
+          document.getElementById(`dateText_${t}`).textContent = dateStr;
+          document.getElementById(`kyivClock_${t}`).textContent = kyiv;
+          document.getElementById(`kyotoClock_${t}`).textContent = kyoto;
+          document.getElementById(`seattleClock_${t}`).textContent = seattle;
+          document.getElementById(`kyivDate_${t}`).textContent = shortDate(
+            now,
+            3,
+          );
+          document.getElementById(`kyotoDate_${t}`).textContent = shortDate(
+            now,
+            9,
+          );
+          document.getElementById(`seattleDate_${t}`).textContent = shortDate(
+            now,
+            -7,
+          );
+        });
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>
